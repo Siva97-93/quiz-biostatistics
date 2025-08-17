@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Biostatistics & Research Basics Quiz</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 text-gray-800">
+    <div id="root"></div>
+    <!-- React and Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+// === Biostatistics & Research Basics — 40 MCQs ===
+// Features:
+// - Collects Roll No. and Name BEFORE the quiz begins; both required
+// - All 40 questions are mandatory
+// - After each selection, shows Right/Wrong + an AI-style explanation
+// - Progress bar, per-question navigation (Next/Previous), and Submit at the end
+// - Leaderboard stored in localStorage (per-browser; see notes below)
+// - Export leaderboard to CSV
+// - Clean, modern UI using Tailwind (no external deps needed)
+// - NEW: Randomizes the order of options per question on each attempt (while keeping the correct answer tracked)
+
+const QUESTIONS = [
+  {
+    id: 1,
+    prompt: "Which of the following best defines research in a medical context?",
+    options: [
+      "Reading published articles",
+      "Randomly testing treatments",
+      "Gathering patient opinions",
+      "Systematic investigation to generate new knowledge",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Research is a systematic investigation designed to develop or contribute to generalizable knowledge, not ad‑hoc reading or random testing.",
+  },
+  {
+    id: 2,
+    prompt: "James Lind’s scurvy experiment is an early example of:",
+    options: [
+      "Ecological study",
+      "Cross-sectional survey",
+      "Case–control study",
+      "Randomized controlled trial",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Lind compared citrus vs other remedies across groups of sailors, an early form of allocation akin to a randomized controlled trial.",
+  },
+  {
+    id: 3,
+    prompt: "A hypothesis is best described as:",
+    options: [
+      "A temporary explanation to be tested",
+      "A statistical calculation",
+      "An opinion",
+      "A proven fact",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Hypotheses are testable propositions; data are then used to support or refute them.",
+  },
+  {
+    id: 4,
+    prompt:
+      "In a randomized controlled trial, the main advantage of randomization is:",
+    options: [
+      "Improving recall accuracy",
+      "Making analysis easier",
+      "Increasing sample size",
+      "Reducing confounding",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Randomization balances both known and unknown confounders across groups, reducing bias.",
+  },
+  {
+    id: 5,
+    prompt: "In an observational study, the researcher:",
+    options: [
+      "Randomly allocates participants",
+      "Avoids any data collection",
+      "Assigns interventions",
+      "Only observes exposures and outcomes",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Observational designs do not assign the exposure; they measure naturally occurring exposures and outcomes.",
+  },
+  {
+    id: 6,
+    prompt:
+      "A study measuring blood pressure in a population at a single point in time is:",
+    options: ["Case–control study", "Cohort study", "Clinical trial", "Cross-sectional study"],
+    correctIndex: 3,
+    explanation:
+      "A cross‑sectional study assesses exposure/outcome simultaneously at one time point.",
+  },
+  {
+    id: 7,
+    prompt: "Which type of variable has a true zero point?",
+    options: ["Interval", "Ordinal", "Nominal", "Ratio"],
+    correctIndex: 3,
+    explanation:
+      "Ratio scales (e.g., weight, height) have a meaningful zero and allow ratio comparisons.",
+  },
+  {
+    id: 8,
+    prompt:
+      "In a population of 10,000, you measure haemoglobin levels in 1,000 randomly selected people. The 1,000 individuals are called:",
+    options: ["Variable", "Parameter", "Population", "Sample"],
+    correctIndex: 3,
+    explanation:
+      "A sample is a subset of the target population used to make inferences about the whole.",
+  },
+  {
+    id: 9,
+    prompt: "A random error differs from a systematic error in that it:",
+    options: [
+      "Always underestimates the true value",
+      "Is consistent and predictable",
+      "Can be eliminated by blinding",
+      "Occurs due to chance",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Random error is due to chance fluctuations; systematic error (bias) is consistent and directional.",
+  },
+  {
+    id: 10,
+    prompt:
+      "In a weight-loss trial, more people drop out from the control group than the intervention group. This is an example of:",
+    options: ["Selection bias", "Observer bias", "Loss to follow-up bias", "Recall bias"],
+    correctIndex: 2,
+    explanation:
+      "Differential attrition between groups introduces loss to follow‑up bias.",
+  },
+  {
+    id: 11,
+    prompt:
+      "In a case–control study on birth defects, mothers of affected children remember more details about their pregnancy diet than mothers of healthy children. This is:",
+    options: ["Recall bias", "Publication bias", "Selection bias", "Confounding"],
+    correctIndex: 0,
+    explanation:
+      "Cases often recall exposures differently from controls — classic recall bias.",
+  },
+  {
+    id: 12,
+    prompt:
+      "A review article includes only trials that show a drug works, leaving out trials that showed no benefit. This is:",
+    options: ["Observer bias", "Selection bias", "Recall bias", "Publication bias"],
+    correctIndex: 3,
+    explanation:
+      "Suppression or non‑publication of negative studies skews the literature — publication bias.",
+  },
+  {
+    id: 13,
+    prompt:
+      "People who drink more coffee appear to have more heart attacks, but they also tend to smoke more. Smoking here is:",
+    options: ["Random error", "Confounder", "Bias", "Outcome"],
+    correctIndex: 1,
+    explanation:
+      "Smoking is associated with both the exposure (coffee) and outcome (heart attacks), confounding the association.",
+  },
+  {
+    id: 14,
+    prompt:
+      "A good way to control confounding in the design stage of a study is:",
+    options: [
+      "Increasing follow-up time",
+      "Using smaller samples",
+      "Publishing only positive results",
+      "Randomization",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Randomization balances confounders at baseline, reducing biased estimates.",
+  },
+  {
+    id: 15,
+    prompt:
+      "Which measure is used to describe how common a disease is at a given point in time?",
+    options: ["Attributable risk", "Incidence rate", "Cumulative incidence", "Point prevalence"],
+    correctIndex: 3,
+    explanation:
+      "Point prevalence is the proportion with disease at a specific time point.",
+  },
+  {
+    id: 16,
+    prompt:
+      "In a road safety study, researchers introduce a seat belt law and compare injury rates before and after in the same city. This is an example of:",
+    options: [
+      "Case–control study",
+      "Cross-sectional study",
+      "Quasi-experimental study",
+      "Randomized controlled trial",
+    ],
+    correctIndex: 2,
+    explanation:
+      "Policy interventions without randomization are quasi‑experimental (e.g., before–after designs).",
+  },
+  {
+    id: 17,
+    prompt:
+      "A variable that can be counted and has no fractions (e.g., number of hospital beds) is:",
+    options: ["Continuous variable", "Nominal variable", "Ordinal variable", "Discrete variable"],
+    correctIndex: 3,
+    explanation:
+      "Discrete variables take integer counts; continuous variables can take any real value.",
+  },
+  {
+    id: 18,
+    prompt:
+      "In a study, the principal investigator knows which group is intervention and which is control, influencing their measurement technique. This is:",
+    options: ["Observer bias", "Recall bias", "Confounding", "Selection bias"],
+    correctIndex: 0,
+    explanation:
+      "Knowledge of allocation can alter measurement — observer (ascertainment) bias; blinding helps prevent it.",
+  },
+  {
+    id: 19,
+    prompt: "Which of the following is not a type of non-sampling error?",
+    options: [
+      "Interviewer bias",
+      "Recall bias",
+      "Measurement error",
+      "Random variation in sample results",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Random sampling variation is a sampling error, not a non‑sampling error (which includes biases, misclassification).",
+  },
+  {
+    id: 20,
+    prompt: "The main purpose of stratification in analysis is to:",
+    options: [
+      "Increase sample size",
+      "Eliminate random error",
+      "Reduce measurement error",
+      "Control confounding",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Stratification assesses and controls for confounding by examining associations within levels of a third variable.",
+  },
+  {
+    id: 21,
+    prompt:
+      "An outbreak of measles in a school affects 50 out of 200 students during March 2024. Which measure best describes this?",
+    options: ["Period prevalence", "Cumulative incidence", "Incidence rate", "Point prevalence"],
+    correctIndex: 1,
+    explanation:
+      "Over a defined period, the proportion newly affected is cumulative incidence (attack rate).",
+  },
+  {
+    id: 22,
+    prompt:
+      "In a village of 1,000 people, 150 are living with hypertension at the start of the year. This number remains the same at year end. This is an example of:",
+    options: ["Period prevalence", "Attack rate", "Incidence", "Point prevalence"],
+    correctIndex: 3,
+    explanation:
+      "Point prevalence is the proportion with disease at a point in time.",
+  },
+  {
+    id: 23,
+    prompt:
+      "A study finds smokers have 3 times the risk of developing lung cancer compared to non-smokers. This measure is called:",
+    options: ["Attributable risk", "Odds ratio", "Hazard ratio", "Risk ratio"],
+    correctIndex: 3,
+    explanation:
+      "A multiplicative comparison of risks between exposed and unexposed is a risk ratio (relative risk).",
+  },
+  {
+    id: 24,
+    prompt:
+      "In a case–control study, odds of prior exposure to contaminated water among cholera cases is 4.0. This measure is:",
+    options: ["Odds ratio", "Relative risk reduction", "Risk ratio", "Incidence rate"],
+    correctIndex: 0,
+    explanation:
+      "Case–control designs estimate the odds ratio (not risk ratio) because incidence cannot be directly measured.",
+  },
+  {
+    id: 25,
+    prompt: "Sensitivity is best described as the ability of a test to:",
+    options: [
+      "Identify those without the disease",
+      "Predict disease over time",
+      "Reduce false positives",
+      "Identify those with the disease",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Sensitivity = true positive rate: probability a diseased person tests positive.",
+  },
+  {
+    id: 26,
+    prompt:
+      "In a population where disease prevalence is low, which measure is most likely to decrease?",
+    options: [
+      "Negative predictive value",
+      "Specificity",
+      "Sensitivity",
+      "Positive predictive value",
+    ],
+    correctIndex: 3,
+    explanation:
+      "PPV falls as prevalence falls (fewer true positives among all positives). NPV rises.",
+  },
+  {
+    id: 27,
+    prompt:
+      "Which graph is most appropriate for displaying the distribution of patient ages in a hospital?",
+    options: ["Scatter plot", "Line chart", "Pie chart", "Histogram"],
+    correctIndex: 3,
+    explanation:
+      "A histogram shows the distribution of a continuous variable like age.",
+  },
+  {
+    id: 28,
+    prompt: "A contingency table is most suitable for:",
+    options: ["Continuous variables", "Survival times", "Repeated measures data", "Categorical variables"],
+    correctIndex: 3,
+    explanation:
+      "Contingency (cross‑tab) tables summarize relationships between categorical variables.",
+  },
+  {
+    id: 29,
+    prompt: "Which measure is least affected by extreme outliers?",
+    options: ["Range", "Standard deviation", "Mean", "Median"],
+    correctIndex: 3,
+    explanation:
+      "The median is robust to skew and outliers; the mean and range are not.",
+  },
+  {
+    id: 30,
+    prompt: "The spread of data around the mean is best represented by:",
+    options: ["Interquartile range", "Mode", "Median", "Standard deviation"],
+    correctIndex: 3,
+    explanation:
+      "Standard deviation quantifies average dispersion around the mean for interval/ratio data.",
+  },
+  {
+    id: 31,
+    prompt: "If the p-value = 0.02, it means:",
+    options: [
+      "The alternative hypothesis is false",
+      "The result is not statistically significant",
+      "There is a 2% chance the null hypothesis is true",
+      "There is a 2% chance the observed difference is due to chance",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Interpreted correctly: given the null is true, the probability of results as extreme or more is 0.02.",
+  },
+  {
+    id: 32,
+    prompt:
+      "Confidence interval that includes the value 1 for a risk ratio indicates:",
+    options: ["Positive correlation", "High precision", "Significant association", "No significant association"],
+    correctIndex: 3,
+    explanation:
+      "If 1 lies within the CI for a ratio measure, the effect is not statistically significant at the chosen alpha.",
+  },
+  {
+    id: 33,
+    prompt:
+      "Comparing mean hemoglobin levels between two independent groups requires:",
+    options: ["ANOVA", "Chi-square test", "Paired t-test", "Independent t-test"],
+    correctIndex: 3,
+    explanation:
+      "Independent (unpaired) t‑test compares means across two unrelated groups.",
+  },
+  {
+    id: 34,
+    prompt: "Testing association between two categorical variables uses:",
+    options: ["Independent t-test", "Pearson correlation", "ANOVA", "Chi-square"],
+    correctIndex: 3,
+    explanation:
+      "Chi‑square tests independence/association in contingency tables.",
+  },
+  {
+    id: 35,
+    prompt:
+      "Comparing the average systolic BP among patients on three different diets requires:",
+    options: ["Correlation", "Paired t-test", "Chi-square", "ANOVA"],
+    correctIndex: 3,
+    explanation:
+      "ANOVA compares means across ≥3 groups (with assumptions of normality/variance).",
+  },
+  {
+    id: 36,
+    prompt: "The Kaplan–Meier curve is used to:",
+    options: ["Compare means between groups", "Assess diagnostic accuracy", "Measure incidence", "Show survival probability over time"],
+    correctIndex: 3,
+    explanation:
+      "Kaplan–Meier plots the stepwise survival function vs time, accounting for censoring.",
+  },
+  {
+    id: 37,
+    prompt: "Hazard ratio of 2.0 means:",
+    options: [
+      "Incidence rate is halved",
+      "Survival probability is 50%",
+      "Risk ratio is doubled",
+      "Event rate is doubled in one group compared to the other",
+    ],
+    correctIndex: 3,
+    explanation:
+      "HR=2 indicates the instantaneous event rate is twice as high in one group vs the reference.",
+  },
+  {
+    id: 38,
+    prompt: "Which guideline is followed for observational study reporting?",
+    options: ["CONSORT", "PRISMA", "ARRIVE", "STROBE"],
+    correctIndex: 3,
+    explanation:
+      "STROBE provides a checklist for reporting observational studies; CONSORT is for RCTs, PRISMA for reviews.",
+  },
+  {
+    id: 39,
+    prompt: "Which of the following is considered data falsification?",
+    options: [
+      "Forgetting to mention a co-author",
+      "Making up patient responses",
+      "Copying text without citation",
+      "Changing p=0.07 to p=0.04",
+    ],
+    correctIndex: 3,
+    explanation:
+      "Altering results (e.g., changing p‑values) is falsification; plagiarism is a separate misconduct category.",
+  },
+  {
+    id: 40,
+    prompt: "Ethical approval for human research is obtained from:",
+    options: [
+      "Hospital administration",
+      "Public health department",
+      "Medical superintendent",
+      "Institutional Review Board",
+    ],
+    correctIndex: 3,
+    explanation:
+      "IRB/IEC review is required to ensure participant safety and ethical compliance.",
+  },
+];
+
+// Helpers
+const clsx = (...arr) => arr.filter(Boolean).join(" ");
+
+// Fisher–Yates shuffle that also tracks the index of the correct option
+function shuffleOptions(options, correctIndex) {
+  const arr = [...options];
+  let c = correctIndex;
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    // swap
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    // keep track of where the correct answer moved
+    if (i === c) c = j;
+    else if (j === c) c = i;
+  }
+  return { options: arr, correctIndex: c };
+}
+
+function makeShuffledQuestions(baseQuestions) {
+  return baseQuestions.map((q) => {
+    const { options, correctIndex } = shuffleOptions(q.options, q.correctIndex);
+    return { ...q, options, correctIndex };
+  });
+}
+
+function ProgressBar({ value }) {
+  return (
+    <div className="w-full h-3 bg-gray-200 rounded-xl overflow-hidden">
+      <div
+        className="h-full bg-black/80 transition-all duration-300"
+        style={{ width: `${value}%` }}
+      />
+    </div>
+  );
+}
+
+function Leaderboard({ onClose, total }) {
+  const [entries, setEntries] = useState([]);
+  useEffect(() => {
+    const raw = localStorage.getItem("biostat_quiz_leaderboard");
+    const arr = raw ? JSON.parse(raw) : [];
+    // Sort: score desc, time asc
+    arr.sort((a, b) => (b.score - a.score) || (a.timeTakenSec - b.timeTakenSec));
+    setEntries(arr);
+  }, []);
+
+  const exportCSV = () => {
+    const headers = [
+      "Rank",
+      "RollNumber",
+      "Name",
+      "Score",
+      "Percent",
+      "TimeTakenSec",
+      "CompletedAt",
+    ];
+    const rows = entries.map((e, i) => [
+      i + 1,
+      e.roll,
+      e.name,
+      e.score,
+      ((e.score / total) * 100).toFixed(1),
+      e.timeTakenSec,
+      new Date(e.completedAt).toISOString(),
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "leaderboard.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold">Leaderboard</h2>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={exportCSV}
+              className="px-3 py-1.5 rounded-xl border hover:bg-gray-50"
+            >
+              Export CSV
+            </button>
+            <button
+              onClick={onClose}
+              className="px-3 py-1.5 rounded-xl bg-black text-white hover:bg-black/90"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-separate border-spacing-y-2">
+            <thead>
+              <tr className="text-sm text-gray-600">
+                <th className="px-3">Rank</th>
+                <th className="px-3">Roll No.</th>
+                <th className="px-3">Name</th>
+                <th className="px-3">Score</th>
+                <th className="px-3">Percent</th>
+                <th className="px-3">Time (s)</th>
+                <th className="px-3">Completed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.length === 0 && (
+                <tr>
+                  <td className="px-3 py-2 text-gray-600" colSpan={7}>
+                    No entries yet. Be the first!
+                  </td>
+                </tr>
+              )}
+              {entries.map((e, i) => (
+                <tr key={e.id} className="bg-gray-50 hover:bg-gray-100">
+                  <td className="px-3 py-2 font-semibold">{i + 1}</td>
+                  <td className="px-3 py-2">{e.roll}</td>
+                  <td className="px-3 py-2">{e.name}</td>
+                  <td className="px-3 py-2">{e.score}/{total}</td>
+                  <td className="px-3 py-2">{((e.score / total) * 100).toFixed(1)}%</td>
+                  <td className="px-3 py-2">{e.timeTakenSec}</td>
+                  <td className="px-3 py-2">{new Date(e.completedAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BiostatQuizApp() {
+  const [questions, setQuestions] = useState(QUESTIONS); // will be shuffled on start and on retry
+  const [started, setStarted] = useState(false);
+  const [roll, setRoll] = useState("");
+  const [name, setName] = useState("");
+  const [showLB, setShowLB] = useState(false);
+
+  const [qIndex, setQIndex] = useState(0);
+  const [answers, setAnswers] = useState({}); // { [id]: selectedIndex }
+  const [locked, setLocked] = useState({}); // { [id]: boolean } -> lock after Next
+  const [startTime, setStartTime] = useState(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  const current = questions[qIndex];
+
+  const progressPct = useMemo(() => {
+    const answeredCount = Object.keys(answers).length;
+    return Math.round((answeredCount / questions.length) * 100);
+  }, [answers, questions.length]);
+
+  const currentAnswered = answers[current.id] !== undefined;
+  const isLocked = locked[current.id];
+  const isCorrect = currentAnswered && answers[current.id] === current.correctIndex;
+
+  const canGoNext = currentAnswered; // enforce answer before moving on
+
+  const selectOption = (optIndex) => {
+    if (submitted) return;
+    setAnswers((prev) => ({ ...prev, [current.id]: optIndex }));
+  };
+
+  const next = () => {
+    if (!canGoNext) return;
+    setLocked((prev) => ({ ...prev, [current.id]: true }));
+    if (qIndex < questions.length - 1) setQIndex(qIndex + 1);
+  };
+
+  const prev = () => {
+    if (qIndex > 0) setQIndex(qIndex - 1);
+  };
+
+  const startQuiz = () => {
+    // Shuffle options for each question once at the start
+    setQuestions(makeShuffledQuestions(QUESTIONS));
+    setStarted(true);
+    setStartTime(Date.now());
+  };
+
+  const allAnswered = Object.keys(answers).length === questions.length;
+
+  const score = useMemo(() => {
+    return questions.reduce((acc, q) => acc + (answers[q.id] === q.correctIndex ? 1 : 0), 0);
+  }, [answers, questions]);
+
+  const submit = () => {
+    if (!allAnswered || submitted) return;
+    setSubmitted(true);
+    const end = Date.now();
+    const entry = {
+      id: crypto.randomUUID(),
+      roll,
+      name,
+      score,
+      timeTakenSec: Math.round((end - startTime) / 1000),
+      completedAt: end,
+    };
+    const raw = localStorage.getItem("biostat_quiz_leaderboard");
+    const arr = raw ? JSON.parse(raw) : [];
+    arr.push(entry);
+    localStorage.setItem("biostat_quiz_leaderboard", JSON.stringify(arr));
+  };
+
+  useEffect(() => {
+    // Basic Tailwind container styling body background
+    document.body.classList.add("bg-gray-100");
+    return () => document.body.classList.remove("bg-gray-100");
+  }, []);
+
+  const retry = () => {
+    // Reset and reshuffle options for a fresh attempt
+    setAnswers({});
+    setLocked({});
+    setSubmitted(false);
+    setQIndex(0);
+    setStartTime(Date.now());
+    setQuestions(makeShuffledQuestions(QUESTIONS));
+  };
+
+  return (
+    <div className="min-h-screen p-4 sm:p-6">
+      <div className="max-w-4xl mx-auto">
+        <header className="mb-4 flex items-center justify-between">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Biostatistics & Research Basics — Interactive Quiz
+          </h1>
+          <button
+            onClick={() => setShowLB(true)}
+            className="px-3 py-1.5 rounded-xl border bg-white hover:bg-gray-50"
+          >
+            View Leaderboard
+          </button>
+        </header>
+
+        {!started ? (
+          <div className="bg-white rounded-2xl shadow p-6">
+            <h2 className="text-xl font-bold mb-2">Enter your details to begin</h2>
+            <p className="text-sm text-gray-600 mb-4">
+              Your <b>Roll Number</b> and <b>Name</b> are required to participate and appear on the leaderboard.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Roll Number</label>
+                <input
+                  className="w-full rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black/20"
+                  placeholder="e.g., 23MBBS045"
+                  value={roll}
+                  onChange={(e) => setRoll(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Name</label>
+                <input
+                  className="w-full rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black/20"
+                  placeholder="Your full name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-gray-600">
+                40 questions • All mandatory • Immediate feedback with explanations
+              </div>
+              <button
+                onClick={startQuiz}
+                disabled={!roll.trim() || !name.trim()}
+                className={clsx(
+                  "px-4 py-2 rounded-xl text-white",
+                  !roll.trim() || !name.trim()
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-black hover:bg-black/90"
+                )}
+              >
+                Start Quiz
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl shadow p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm text-gray-600">
+                  Roll: <b>{roll}</b> • Name: <b>{name}</b>
+                </div>
+                <div className="text-sm text-gray-600">
+                  Score: <b>{score}</b> / {questions.length}
+                </div>
+              </div>
+              <ProgressBar value={progressPct} />
+              <div className="mt-1 text-xs text-gray-600">{progressPct}% answered</div>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg sm:text-xl font-bold">
+                  Q{qIndex + 1}. {current.prompt}
+                </h2>
+                <span className="text-sm text-gray-600">{qIndex + 1}/{questions.length}</span>
+              </div>
+
+              <div className="grid gap-2">
+                {current.options.map((opt, idx) => {
+                  const selected = answers[current.id] === idx;
+                  const showFeedback = currentAnswered; // show once something is selected
+                  const isRight = idx === current.correctIndex;
+                  const wrongSelected = selected && !isRight;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => selectOption(idx)}
+                      className={clsx(
+                        "w-full text-left px-4 py-3 rounded-xl border transition",
+                        selected && !showFeedback && "border-black",
+                        showFeedback && isRight && "bg-green-50 border-green-500",
+                        showFeedback && wrongSelected && "bg-red-50 border-red-500",
+                        !selected && !showFeedback && "hover:bg-gray-50"
+                      )}
+                      disabled={submitted}
+                    >
+                      <span className="font-medium mr-2">{String.fromCharCode(97 + idx)})</span>
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {currentAnswered && (
+                <div
+                  className={clsx(
+                    "mt-4 p-4 rounded-xl",
+                    isCorrect ? "bg-green-50 border border-green-500" : "bg-red-50 border border-red-500"
+                  )}
+                >
+                  <div className="font-semibold mb-1">
+                    {isCorrect ? "Correct ✅" : "Incorrect ❌"}
+                  </div>
+                  <div className="text-sm text-gray-800">
+                    <b>Explanation:</b> {current.explanation}
+                  </div>
+                  {!isCorrect && (
+                    <div className="text-sm mt-2">
+                      <b>Correct answer:</b> {String.fromCharCode(97 + current.correctIndex)}) {current.options[current.correctIndex]}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-6 flex items-center justify-between">
+                <button
+                  onClick={prev}
+                  disabled={qIndex === 0}
+                  className={clsx(
+                    "px-4 py-2 rounded-xl border",
+                    qIndex === 0 ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
+                  )}
+                >
+                  Previous
+                </button>
+
+                {qIndex < questions.length - 1 ? (
+                  <button
+                    onClick={next}
+                    disabled={!canGoNext}
+                    className={clsx(
+                      "px-4 py-2 rounded-xl text-white",
+                      canGoNext ? "bg-black hover:bg-black/90" : "bg-gray-400 cursor-not-allowed"
+                    )}
+                  >
+                    Next
+                  </button>
+                ) : (
+                  <button
+                    onClick={submit}
+                    disabled={!allAnswered || submitted}
+                    className={clsx(
+                      "px-4 py-2 rounded-xl text-white",
+                      allAnswered && !submitted ? "bg-black hover:bg-black/90" : "bg-gray-400 cursor-not-allowed"
+                    )}
+                  >
+                    {submitted ? "Submitted" : "Submit Quiz"}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {submitted && (
+              <div className="bg-white rounded-2xl shadow p-6">
+                <h3 className="text-xl font-bold mb-2">Results</h3>
+                <p className="text-gray-700">
+                  <b>{name}</b> (Roll: <b>{roll}</b>) — Score: <b>{score}</b>/{questions.length} ({((score / questions.length) * 100).toFixed(1)}%)
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    className="px-4 py-2 rounded-xl border hover:bg-gray-50"
+                    onClick={() => setShowLB(true)}
+                  >
+                    View Leaderboard
+                  </button>
+                  <button
+                    className="px-4 py-2 rounded-xl border hover:bg-gray-50"
+                    onClick={retry}
+                  >
+                    Retry Quiz (new attempt)
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {showLB && <Leaderboard onClose={() => setShowLB(false)} total={questions.length} />}
+
+      <footer className="mt-6 text-center text-xs text-gray-600">
+        Built for MBBS Biostatistics practice • No backend required • Data stored locally in your browser
+      </footer>
+    </div>
+  );
+}
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<BiostatQuizApp />);
+    </script>
+  </body>
+</html>
